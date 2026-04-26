@@ -1,9 +1,6 @@
-# IS601 Module 13
+# IS601 Module 14
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/rafaelwastaken/is601-module13/ci-cd.yml?branch=master)](https://github.com/rafaelwastaken/is601-module13/actions/workflows/ci-cd.yml)
-[![Docker Image Version (latest by date)](https://img.shields.io/docker/v/rafaelwastaken/is601-module13)](https://hub.docker.com/r/rafaelwastaken/is601-module13)
-
-JWT login/registration with FastAPI, client-side form validation, Playwright end-to-end tests, and Docker-based CI/CD.
+Building onto the previous modules by adding full BREAD functionality for calculations in the FastAPI calculator app
 
 ## Project Structure
 
@@ -14,7 +11,7 @@ app/
   factories/    # calculation factory logic
   models/       # SQLAlchemy models (user, calculation)
   schemas/      # Pydantic schemas
-  static/       # login/register frontend pages and assets
+  static/       # login/register/calculations frontend pages and assets
   main.py       # FastAPI routes (health, auth, users, calculations)
 tests/
   unit/         # unit tests
@@ -26,7 +23,7 @@ tests/
 
 - Python 3.12+
 - Node.js 20+
-- Docker Desktop
+- Docker (CLI or Desktop) for running the containers locally for testing & stuff
 
 ## Local Setup
 
@@ -41,7 +38,7 @@ pip install -r requirements.txt
 ### Node dependencies (Playwright)
 
 ```powershell
-npm install
+npm ci
 npx playwright install chromium
 ```
 
@@ -64,6 +61,7 @@ OpenAPI docs:
 
 - Registration page: http://127.0.0.1:8000/register.html
 - Login page: http://127.0.0.1:8000/login.html
+- Calculations dashboard: http://127.0.0.1:8000/calculations.html
 
 Client-side behavior:
 
@@ -71,10 +69,11 @@ Client-side behavior:
 - Minimum password length validation (8)
 - Confirm password validation on register page
 - JWT token stored in `localStorage` key `jwt_token` on success
+- Calculation input validation (number checks, allowed operation types, divide-by-zero guard)
 
 ## API Endpoints
 
-### JWT Auth (Module 13)
+### JWT Auth
 
 - `POST /register` with `email` and `password`
 - `POST /login` with `email` and `password`
@@ -91,44 +90,56 @@ Successful responses return:
 
 ### Calculations
 
-- `GET /calculations`
-- `GET /calculations/{id}`
-- `POST /calculations`
-- `PUT /calculations/{id}`
-- `DELETE /calculations/{id}`
+- `GET /calculations` browse current user's calculations
+- `GET /calculations/{id}` read one calculation by ID (current user only)
+- `POST /calculations` add a new calculation
+- `PUT /calculations/{id}` edit an existing calculation
+- `DELETE /calculations/{id}` delete a calculation
+
+Notes:
+
+- These routes require `Authorization: Bearer <jwt>`
+- Access to another user's calculations returns not found
 
 ## Running Tests Locally
 
-### Unit Tests
+### Run all Python tests
 
 ```powershell
-pytest tests/unit
+pytest -q
 ```
 
-### Integration Tests
+### Run Playwright E2E tests
+
+Start the API first (local or Docker), then run:
 
 ```powershell
-pytest tests/integration
+npx playwright test
 ```
 
-### Playwright E2E Tests
+Covered E2E scenarios include:
 
-Start the API in one terminal:
+- Positive: register/login, create/read/update/delete calculations
+- Negative: invalid credentials, invalid inputs, unauthorized/missing token, invalid token
 
-```powershell
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+## Docker
 
-Run E2E in another terminal:
-
-```powershell
-npm run test:e2e
-```
-
-## Run with Docker Compose
+### Build and run services
 
 ```powershell
 docker compose up --build
+```
+
+### Run detached
+
+```powershell
+docker compose up -d
+```
+
+### Stop services
+
+```powershell
+docker compose down
 ```
 
 Services:
